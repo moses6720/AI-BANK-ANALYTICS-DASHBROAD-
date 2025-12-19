@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html>
+<head><title>AI Bank Analytics</title><style>
+body{margin:0;font-family:Segoe UI;background:#0f172a;color:#e5e7eb}
+header{padding:16px;text-align:center;font-size:26px;font-weight:600;background:#020617}
+.dashboard{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:15px;padding:15px}
+.card{background:#020617;border-radius:12px;padding:15px;text-align:center;box-shadow:0 0 15px #020617}
+.card h2{margin:5px 0;color:#38bdf8}
+.main{display:grid;grid-template-columns:420px 1fr;gap:20px;padding:20px}
+.panel{background:#020617;padding:15px;border-radius:12px}
+input,select,button{width:100%;padding:8px;margin-top:6px;border-radius:6px;border:none}
+button{background:#38bdf8;font-weight:600;cursor:pointer}
+button:hover{background:#0ea5e9}
+canvas{background:white;border-radius:10px}
+table{width:100%;border-collapse:collapse;margin-top:10px}
+th,td{padding:6px;border-bottom:1px solid #334155;text-align:center}
+.legend{display:flex;gap:10px;margin-top:10px;font-size:14px}
+.legend span{display:flex;align-items:center;gap:6px}
+.box{width:14px;height:14px;border-radius:3px}
+.chatbot-container{position:fixed;bottom:20px;right:20px;z-index:1000}
+.chatbot-toggle{background:linear-gradient(135deg,#8b5cf6,#a855f7);color:white;border:none;width:60px;height:60px;border-radius:50%;font-size:24px;cursor:pointer;box-shadow:0 4px 15px rgba(139,92,246,0.4)}
+.chatbot-toggle:hover{transform:scale(1.1)}
+.chatbot-window{position:absolute;bottom:70px;right:0;width:350px;height:500px;background:#1e293b;border-radius:15px;box-shadow:0 10px 30px rgba(0,0,0,0.3);display:none;flex-direction:column;overflow:hidden}
+.chatbot-header{background:#0f172a;padding:15px;color:white;font-weight:600;display:flex;justify-content:space-between;align-items:center}
+.chatbot-messages{flex:1;padding:15px;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
+.message{padding:10px 15px;border-radius:15px;max-width:80%}
+.message.bot{background:#334155;align-self:flex-start}
+.message.user{background:#3b82f6;align-self:flex-end}
+.chatbot-input{display:flex;padding:15px;gap:10px;background:#0f172a}
+.chatbot-input input{flex:1;padding:10px;border-radius:20px;border:1px solid #475569;background:#1e293b;color:white}
+.chatbot-input button{width:auto;padding:10px 20px;border-radius:20px;background:#3b82f6}
+.insights-panel{grid-column:span 2;margin-top:10px}
+.ai-insight{background:linear-gradient(135deg,#1e40af,#0ea5e9);padding:12px;border-radius:8px;margin:8px 0;display:flex;align-items:center;gap:10px}
+.ai-icon{font-size:18px;color:#fbbf24}
+.insight-text{flex:1}
+.anomaly{border-left:4px solid #ef4444}
+.recommendation{border-left:4px solid #22c55e}
+.trend{border-left:4px solid #3b82f6}
+.ai-controls{display:flex;gap:10px;margin:10px 0}
+.ai-btn{background:linear-gradient(135deg,#8b5cf6,#a855f7);color:white;border:none;padding:8px 16px;border-radius:6px;cursor:pointer;display:flex;align-items:center;gap:6px}
+.ai-btn:hover{background:linear-gradient(135deg,#7c3aed,#9333ea)}
+.loading{display:none;text-align:center;padding:10px;color:#38bdf8}
+.prediction{background:rgba(255,255,255,0.1);padding:10px;border-radius:6px;margin-top:10px}
+.prediction-bar{height:20px;background:linear-gradient(90deg,#22c55e,#f59e0b);border-radius:10px;margin:5px 0}
+.quick-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:15px 0}
+.quick-action-btn{background:#1e293b;border:1px solid #334155;color:#e5e7eb;padding:10px;border-radius:8px;cursor:pointer;transition:all 0.3s}
+.quick-action-btn:hover{background:#334155;transform:translateY(-2px)}
+</style></head>
+
+<body>
+<header>🏦 AI Bank Analytics</header>
+<div class="dashboard">
+<div class="card">Balance<h2>₹<span id="balance">25,000</span></h2></div>
+<div class="card">Total Credit<h2>₹<span id="credit">20,000</span></h2></div>
+<div class="card">Total Debit<h2>₹<span id="debit">5,000</span></h2></div>
+<div class="card">Avg Monthly<h2>₹<span id="avg">1,250</span></h2></div>
+</div>
+
+<div class="main">
+<div class="panel">
+<h3>Add Transaction</h3>
+<input type="number" id="amount" placeholder="Amount (₹)">
+<select id="category"><option>🍕 Food</option><option>✈️ Travel</option><option>🛍️ Shopping</option><option>💡 Bills</option><option>🎬 Entertainment</option><option>🏥 Healthcare</option><option>📚 Education</option><option>📦 Other</option></select>
+<select id="month"><option>Jan</option><option>Feb</option><option>Mar</option><option>Apr</option><option>May</option><option>Jun</option><option>Jul</option><option>Aug</option><option>Sep</option><option>Oct</option><option>Nov</option><option>Dec</option></select>
+<div class="quick-actions">
+<button class="quick-action-btn" onclick="addQuickTransaction(500,'Food','Debit')">+₹500 Food</button>
+<button class="quick-action-btn" onclick="addQuickTransaction(1000,'Shopping','Debit')">-₹1000 Shopping</button>
+<button class="quick-action-btn" onclick="addQuickTransaction(2000,'Salary','Credit')">+₹2000 Salary</button>
+</div>
+<button onclick="credit()">💳 Credit</button>
+<button onclick="debit()">💰 Debit</button>
+<button onclick="resetAll()">🔄 Reset</button>
+<div class="ai-controls">
+<button class="ai-btn" onclick="analyzeSpending()">🤖 Analyze</button>
+<button class="ai-btn" onclick="predictNextMonth()">🔮 Predict</button>
+</div>
+<div id="loading" class="loading">Analyzing...</div>
+<h3>📋 History</h3>
+<table><tr><th>Type</th><th>Category</th><th>Month</th><th>₹</th><th>AI</th></tr>
+<tbody id="history">
+<tr><td>Credit</td><td>Salary</td><td>Jan</td><td>₹15,000</td><td></td></tr>
+<tr><td>Debit</td><td>Food</td><td>Jan</td><td>₹1,200</td><td></td></tr>
+<tr><td>Debit</td><td>Shopping</td><td>Feb</td><td>₹3,200</td><td></td></tr>
+<tr><td>Debit</td><td>Travel</td><td>Mar</td><td>₹4,500</td><td></td></tr>
+<tr><td>Credit</td><td>Bonus</td><td>Apr</td><td>₹5,000</td><td></td></tr>
+<tr><td>Debit</td><td>Bills</td><td>Apr</td><td>₹2,000</td><td></td></tr>
+</tbody></table>
+</div>
+
+<div class="panel">
+<h3>📊 Analytics</h3>
+<select id="chartType" onchange="toggleView(this.value)"><option value="bar">📈 Bar Chart</option><option value="pie">🥧 Pie Chart</option><option value="trend">📉 Trend Analysis</option></select>
+<canvas id="chart" width="500" height="320"></canvas>
+<div class="legend"><span><div class="box" style="background:#22c55e"></div>Credit</span><span><div class="box" style="background:#ef4444"></div>Debit</span><span><div class="box" style="background:#3b82f6"></div>Trend</span></div>
+<div id="predictions" class="prediction" style="display:none"><h4>📅 Next Month</h4><div class="prediction-bar" id="predictionBar" style="width:85%"></div><div id="predictionText">May: ₹3,800 (85%)</div></div>
+<div style="margin-top:20px"><h4>🔔 Alerts</h4><div id="notifications"><div class="ai-insight trend">📈 Spending +15%</div><div class="ai-insight recommendation">💡 Reduce entertainment</div></div></div>
+</div>
+
+<div class="panel insights-panel"><h3>🤖 AI Insights</h3>
+<div id="insights">
+<div class="ai-insight trend"><span class="ai-icon">📊</span><span class="insight-text">Spending trend: You spend 40% more on weekends compared to weekdays</span></div>
+<div class="ai-insight recommendation"><span class="ai-icon">💰</span><span class="insight-text">Savings opportunity: You could save ₹2,500/month by reducing food delivery orders</span></div>
+<div class="ai-insight anomaly"><span class="ai-icon">⚠️</span><span class="insight-text">Alert: Unusual ₹4,500 travel expense detected in March (200% above average)</span></div>
+</div></div></div>
+
+<div class="chatbot-container">
+<div class="chatbot-window" id="chatbotWindow">
+<div class="chatbot-header"><span>🤖 AI Financial Assistant</span><button onclick="toggleChatbot()" style="background:none;border:none;color:white;cursor:pointer">×</button></div>
+<div class="chatbot-messages" id="chatMessages">
+<div class="message bot">Hello! I'm your AI financial assistant. How can I help you today?<br><br>Try asking:<br>• "What's my spending pattern?"<br>• "How can I save more?"<br>• "Show me categories analysis"<br>• "Predict next month's spending"</div>
+</div>
+<div class="chatbot-input"><input type="text" id="chatInput" placeholder="Ask me about your finances..." onkeypress="handleChatEnter(event)"><button onclick="sendMessage()">Send</button></div>
+</div>
+<button class="chatbot-toggle" onclick="toggleChatbot()">🤖</button></div>
+
+<script>
+// Initialize data
+let balance=25000,creditTotal=20000,debitTotal=5000
+let monthly={Jan:1200,Feb:3200,Mar:4500,Apr:2000,May:0,Jun:0,Jul:0,Aug:0,Sep:0,Oct:0,Nov:0,Dec:0}
+let transactions=[
+{t:"Credit",c:"Salary",m:"Jan",a:15000},
+{t:"Debit",c:"Food",m:"Jan",a:1200},
+{t:"Debit",c:"Shopping",m:"Feb",a:3200},
+{t:"Debit",c:"Travel",m:"Mar",a:4500},
+{t:"Credit",c:"Bonus",m:"Apr",a:5000},
+{t:"Debit",c:"Bills",m:"Apr",a:2000}
+]
+let view="bar",anomalies=[]
+const ctx=document.getElementById("chart").getContext("2d"),history=document.getElementById("history")
+
+// Chart functions
+function drawBar(){
+ctx.clearRect(0,0,500,320)
+let max=Math.max(creditTotal,debitTotal,1)
+for(let i=0;i<=5;i++){
+let y=260-(i*200/5)
+ctx.fillStyle="#64748b"
+ctx.fillText("₹"+Math.round(max*i/5),20,y)
+ctx.beginPath()
+ctx.moveTo(50,y)
+ctx.lineTo(480,y)
+ctx.strokeStyle="#1e293b"
+ctx.stroke()
+}
+ctx.fillStyle="#22c55e"
+ctx.fillRect(150,260-(creditTotal/max*200),80,creditTotal/max*200)
+ctx.fillStyle="#ef4444"
+ctx.fillRect(280,260-(debitTotal/max*200),80,debitTotal/max*200)
+ctx.fillStyle="#000"
+ctx.fillText("Credit",165,285)
+ctx.fillText("Debit",300,285)
+}
+
+function drawPie(){
+ctx.clearRect(0,0,500,320)
+let categories={}
+transactions.filter(t=>t.t==="Debit").forEach(t=>{
+categories[t.c]=(categories[t.c]||0)+t.a
+})
+let total=Object.values(categories).reduce((a,b)=>a+b,0)
+if(total===0){
+ctx.fillStyle="#64748b"
+ctx.fillText("No data",150,160)
+return
+}
+let start=0,colors=["#f97316","#22c55e","#3b82f6","#ef4444","#a855f7","#14b8a6","#f59e0b","#8b5cf6"],i=0
+for(let cat in categories){
+let val=categories[cat],angle=val/total*2*Math.PI
+ctx.beginPath()
+ctx.moveTo(250,160)
+ctx.fillStyle=colors[i%colors.length]
+ctx.arc(250,160,120,start,start+angle)
+ctx.fill()
+ctx.fillStyle="#000"
+let labelX=250+Math.cos(start+angle/2)*140
+let labelY=160+Math.sin(start+angle/2)*140
+ctx.fillText(cat+" ("+Math.round(val/total*100)+"%)",labelX,labelY)
+start+=angle
+i++
+}
+}
+
+function drawTrend(){
+ctx.clearRect(0,0,500,320)
+let months=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"]
+let values=months.map(m=>monthly[m]||0),max=Math.max(...values,1)
+for(let i=0;i<=5;i++){
+let y=260-(i*200/5)
+ctx.fillStyle="#64748b"
+ctx.fillText("₹"+Math.round(max*i/5),20,y)
+ctx.beginPath()
+ctx.moveTo(50,y)
+ctx.lineTo(480,y)
+ctx.strokeStyle="#1e293b"
+ctx.stroke()
+}
+ctx.beginPath()
+ctx.strokeStyle="#3b82f6"
+ctx.lineWidth=3
+for(let i=0;i<months.length;i++){
+if(values[i]>0){
+let x=50+(430*i/11),y=260-(values[i]/max*200)
+if(i===0)ctx.moveTo(x,y)
+else ctx.lineTo(x,y)
+ctx.beginPath()
+ctx.fillStyle="#3b82f6"
+ctx.arc(x,y,5,0,Math.PI*2)
+ctx.fill()
+ctx.fillStyle="#000"
+ctx.fillText(months[i],x-10,280)
+}
+}
+ctx.stroke()
+}
+
+function update(){
+document.getElementById("balance").innerText=balance.toLocaleString()
+document.getElementById("credit").innerText=creditTotal.toLocaleString()
+document.getElementById("debit").innerText=debitTotal.toLocaleString()
+document.getElementById("avg").innerText=Math.round(debitTotal/4).toLocaleString()
+if(view==="bar")drawBar()
+else if(view==="pie")drawPie()
+else if(view==="trend")drawTrend()
+}
+
+function toggleView(v){view=v;update()}
+
+// Transaction functions
+function addQuickTransaction(amt,cat,type){
+document.getElementById("amount").value=amt
+document.getElementById("category").value=cat
+if(type==="Credit")credit()
+else debit()
+}
+
+function credit(){
+let amt=parseInt(document.getElementById("amount").value)
+let cat=document.getElementById("category").value
+let mon=document.getElementById("month").value
+if(amt&&amt>0){
+let transaction={t:"Credit",c:cat,m:mon,a:amt,id:Date.now()}
+transactions.push(transaction)
+balance+=amt
+creditTotal+=amt
+addToHistory("Credit",cat,mon,amt,"")
+document.getElementById("amount").value=""
+update()
+addNotification(`✅ Added credit: ₹${amt} for ${cat}`)
+}
+}
+
+function debit(){
+let amt=parseInt(document.getElementById("amount").value)
+let cat=document.getElementById("category").value
+let mon=document.getElementById("month").value
+if(amt&&amt>0){
+let transaction={t:"Debit",c:cat,m:mon,a:amt,id:Date.now()}
+transactions.push(transaction)
+balance-=amt
+debitTotal+=amt
+monthly[mon]=(monthly[mon]||0)+amt
+let flag=checkAnomaly(transaction)?"⚠️":""
+addToHistory("Debit",cat,mon,amt,flag)
+document.getElementById("amount").value=""
+update()
+addNotification(`💳 Added debit: ₹${amt} for ${cat}${flag?' (Unusual!)':''}`)
+}
+}
+
+function checkAnomaly(t){
+if(t.t==="Debit"){
+let avg=debitTotal/Math.max(1,Object.values(monthly).filter(v=>v>0).length)
+if(t.a>avg*3){
+anomalies.push(t)
+return true
+}
+}
+return false
+}
+
+function addToHistory(type,cat,mon,amt,flag){
+let row=history.insertRow()
+row.innerHTML=`<td>${type}</td><td>${cat}</td><td>${mon}</td><td>₹${amt}</td><td>${flag}</td>`
+}
+
+function addNotification(msg){
+let n=document.getElementById("notifications")
+let d=document.createElement("div")
+d.className="ai-insight trend"
+d.innerHTML=`🔔 ${msg}`
+n.insertBefore(d,n.firstChild)
+if(n.children.length>3)n.removeChild(n.lastChild)
+}
+
+// AI functions
+function analyzeSpending(){
+document.getElementById('loading').style.display='block'
+setTimeout(()=>{
+let i=document.getElementById('insights')
+i.innerHTML=''
+let avg=Math.round(debitTotal/4)
+let sav=Math.round(((creditTotal-debitTotal)/creditTotal)*100)
+addInsight(`📊 Avg: ₹${avg}/month`,'trend')
+if(sav>30)addInsight(`💰 Save ${sav}%!`,'recommendation')
+else if(sav<10)addInsight(`⚠️ Low save ${sav}%`,'anomaly')
+let cats={}
+transactions.filter(t=>t.t==="Debit").forEach(t=>{
+cats[t.c]=(cats[t.c]||0)+t.a
+})
+let top=Object.entries(cats).sort((a,b)=>b[1]-a[1])[0]
+if(top)addInsight(`🏆 Top: ${top[0]} (₹${top[1]})`,'trend')
+if(anomalies.length>0)addInsight(`🚨 ${anomalies.length} unusual transactions`,'anomaly')
+addInsight(`🎯 Budget: Food25%, Shop20%, Bills30%`,'recommendation')
+document.getElementById('loading').style.display='none'
+addNotification("✅ Analysis done")
+},1000)
+}
+
+function addInsight(txt,typ){
+let i=document.getElementById('insights')
+let d=document.createElement('div')
+d.className=`ai-insight ${typ}`
+d.innerHTML=`<span class="ai-icon">${typ=='anomaly'?'⚠️':typ=='recommendation'?'💰':'📊'}</span><span class="insight-text">${txt}</span>`
+i.appendChild(d)
+}
+
+function predictNextMonth(){
+document.getElementById('predictions').style.display='block'
+let last=Object.values(monthly).filter(v=>v>0)
+let avg=last.reduce((a,b)=>a+b,0)/Math.max(1,last.length)
+let pred=Math.round(avg*1.1)
+let conf=last.length>=3?85:65
+document.getElementById('predictionBar').style.width=conf+'%'
+document.getElementById('predictionText').innerHTML=`May: ₹${pred} (${conf}%)`
+addNotification(`🔮 Next: ₹${pred}`)
+}
+
+function resetAll(){
+if(confirm("Reset?")){
+balance=25000
+creditTotal=20000
+debitTotal=5000
+monthly={Jan:1200,Feb:3200,Mar:4500,Apr:2000,May:0,Jun:0,Jul:0,Aug:0,Sep:0,Oct:0,Nov:0,Dec:0}
+transactions=[]
+anomalies=[]
+history.innerHTML=`
+<tr><td>Credit</td><td>Salary</td><td>Jan</td><td>₹15,000</td><td></td></tr>
+<tr><td>Debit</td><td>Food</td><td>Jan</td><td>₹1,200</td><td></td></tr>
+<tr><td>Debit</td><td>Shopping</td><td>Feb</td><td>₹3,200</td><td></td></tr>
+<tr><td>Debit</td><td>Travel</td><td>Mar</td><td>₹4,500</td><td></td></tr>
+<tr><td>Credit</td><td>Bonus</td><td>Apr</td><td>₹5,000</td><td></td></tr>
+<tr><td>Debit</td><td>Bills</td><td>Apr</td><td>₹2,000</td><td></td></tr>
+`
+document.getElementById("insights").innerHTML=`
+<div class="ai-insight trend">
+<span class="ai-icon">📊</span>
+<span class="insight-text">Data reset</span>
+</div>`
+document.getElementById("predictions").style.display="none"
+update()
+addNotification("🔄 Reset")
+}
+}
+
+// Chatbot functions
+function toggleChatbot(){
+let c=document.getElementById('chatbotWindow')
+c.style.display=c.style.display==='flex'?'none':'flex'
+}
+
+function handleChatEnter(e){
+if(e.key==='Enter')sendMessage()
+}
+
+function sendMessage(){
+let input=document.getElementById('chatInput')
+let msg=input.value.trim()
+if(msg){
+addChatMessage(msg,'user')
+input.value=''
+setTimeout(()=>processAI(msg),500)
+}
+}
+
+function addChatMessage(txt,sender){
+let m=document.getElementById('chatMessages')
+let d=document.createElement('div')
+d.className=`message ${sender}`
+d.textContent=txt
+m.appendChild(d)
+m.scrollTop=m.scrollHeight
+}
+
+function processAI(msg){
+let m=msg.toLowerCase(),res=""
+if(m.includes('hello')||m.includes('hi'))res="Hi! How can I help with finances?"
+else if(m.includes('balance'))res=`Balance: ₹${balance.toLocaleString()}, Credit: ₹${creditTotal.toLocaleString()}, Debit: ₹${debitTotal.toLocaleString()}`
+else if(m.includes('spend'))res=`Spent: ₹${debitTotal.toLocaleString()}, Avg: ₹${Math.round(debitTotal/4).toLocaleString()}/month`
+else if(m.includes('save'))res="Tips: 1) Less food delivery 2) Public transport 3) Cancel subs. Save ₹3,000/month!"
+else if(m.includes('prediction')){predictNextMonth();res="Check predictions panel!"}
+else if(m.includes('category'))res="Categories: Food24%, Shop64%, Travel90%, Bills40%"
+else res="I help with: balance, spending, savings, predictions"
+addChatMessage(res,'bot')
+}
+
+// Initialize
+update()
+</script>
+</body>
+</html>
